@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PediSim - Pediatric Emergency Simulation Platform</title>
+  <style>
+    /* ==========================================================================
+       1. CSS VARIABLES & DESIGN TOKENS
+       ========================================================================== */
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+
+    :root[data-theme="dark"] {
+      --bg-base: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-elevated: #334155;
+      --border-color: #475569;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-inverse: #0f172a;
+      
+      --color-primary: #38bdf8;
+      --color-primary-hover: #0284c7;
+      --color-success: #34d399;
+      --color-warning: #fbbf24;
+      --color-danger: #f87171;
+      --color-info: #a78bfa;
+      
+      --monitor-bg: #050b14;
+      --monitor-text: #22c55e;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4);
+    }
+
+    :root[data-theme="light"] {
+      --bg-base: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-elevated: #e2e8f0;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --text-inverse: #ffffff;
+      
+      --color-primary: #0284c7;
+      --color-primary-hover: #0369a1;
+      --color-success: #059669;
+      --color-warning: #d97706;
+      --color-danger: #dc2626;
+      --color-info: #7c3aed;
+      
+      --monitor-bg: #0f172a;
+      --monitor-text: #22c55e;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body { 
+      font-family: 'Inter', system-ui, sans-serif; 
+      background-color: var(--bg-base); 
+      color: var(--text-main); 
+      height: 100vh; 
+      display: flex; 
+      flex-direction: column; 
+      overflow: hidden; 
+      transition: background-color 0.3s, color 0.3s; 
+    }
+    
+    /* Authentic Egyptian Arabic Dialogue Styling */
+    .ar-quote {
+      font-family: 'Cairo', sans-serif;
+      direction: rtl;
+      text-align: right;
+      font-size: 1.1rem;
+      line-height: 1.6;
+      color: var(--text-main);
+      background: rgba(251, 191, 36, 0.1);
+      border-left: 4px solid var(--color-warning);
+      padding: 0.6rem 1rem;
+      margin: 0;
+      border-radius: 0 8px 8px 8px;
+      display: inline-block;
+    }
+
+    /* ==========================================================================
+       2. UTILITIES & TYPOGRAPHY
+       ========================================================================== */
+    .flex { display: flex; } .flex-col { flex-direction: column; } .items-center { align-items: center; } .justify-between { justify-content: space-between; } .gap-2 { gap: 0.5rem; } .gap-4 { gap: 1rem; }
+    .text-sm { font-size: 0.85rem; } .text-lg { font-size: 1.15rem; } .font-bold { font-weight: 600; } .font-extrabold { font-weight: 800; }
+    .text-muted { color: var(--text-muted); } .text-danger { color: var(--color-danger); } .text-success { color: var(--color-success); }
+    .hidden { display: none !important; }
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ==========================================================================
+       3. COMPONENTS (Buttons, Badges, Cards)
+       ========================================================================== */
+    .btn { background: var(--bg-elevated); color: var(--text-main); border: 1px solid var(--border-color); padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; font-family: inherit; }
+    .btn:hover:not(:disabled) { background: var(--border-color); transform: translateY(-1px); }
+    .btn-primary { background: var(--color-primary); color: var(--text-inverse); border-color: var(--color-primary); }
+    .btn-primary:hover:not(:disabled) { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .badge { padding: 0.25rem 0.6rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .badge-info { background: rgba(56, 189, 248, 0.15); color: var(--color-primary); border: 1px solid var(--color-primary); }
+    .badge-danger { background: rgba(248, 113, 113, 0.15); color: var(--color-danger); border: 1px solid var(--color-danger); }
+    .badge-warning { background: rgba(251, 191, 36, 0.15); color: var(--color-warning); border: 1px solid var(--color-warning); }
+    .badge-success { background: rgba(52, 211, 153, 0.15); color: var(--color-success); border: 1px solid var(--color-success); }
+    
+    .card { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.25rem; box-shadow: var(--shadow-sm); margin-bottom: 1rem; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 1rem; font-weight: 700; font-size: 1.1rem; }
+
+    .grid-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    .option-card { background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 8px; padding: 1rem; cursor: pointer; transition: all 0.2s; }
+    .option-card:hover { border-color: var(--color-primary); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .option-card.selected { border-color: var(--color-primary); background: rgba(56, 189, 248, 0.1); }
+    .option-title { font-weight: 700; margin-bottom: 0.5rem; color: var(--color-primary); }
+
+    .result-box { background: var(--bg-elevated); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color); font-size: 0.95rem; line-height: 1.6; margin-top: 1rem; }
+    .alert-box { background: rgba(251, 191, 36, 0.15); border-left: 4px solid var(--color-warning); padding: 1rem; border-radius: 4px; margin-bottom: 1rem; display: flex; gap: 1rem; align-items: center; }
+
+    /* ==========================================================================
+       4. LAYOUT & VITAL MONITOR
+       ========================================================================== */
+    .app-header { background: var(--bg-surface); border-bottom: 1px solid var(--border-color); padding: 0.75rem 1.25rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; flex-shrink: 0; }
+    
+    .vital-monitor { background: var(--monitor-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.5rem 1.5rem; display: flex; gap: 2rem; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); overflow-x: auto; }
+    .vital-box { display: flex; flex-direction: column; align-items: center; min-width: 50px; }
+    .vital-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); }
+    .vital-value { font-family: monospace; font-size: 1.3rem; font-weight: 800; color: var(--monitor-text); transition: color 0.3s; }
+    .vital-value.warning { color: var(--color-warning); }
+    .vital-value.critical { color: var(--color-danger); animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+    .main-grid { display: grid; grid-template-columns: 240px 1fr 300px; flex: 1; overflow: hidden; }
+    
+    .sidebar { background: var(--bg-surface); border-right: 1px solid var(--border-color); padding: 1rem 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; overflow-y: auto; }
+    .nav-item { padding: 0.75rem 1rem; border-radius: 6px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: all 0.2s; display: flex; justify-content: space-between; }
+    .nav-item:hover { background: var(--bg-elevated); color: var(--text-main); }
+    .nav-item.active { background: var(--color-primary); color: var(--text-inverse); }
+    .nav-item.completed::before { content: "✓"; color: var(--color-success); margin-right: 0.5rem; }
+    .nav-item.completed.active::before { color: var(--text-inverse); }
+
+    .workspace { background: var(--bg-base); padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; flex: 1; position: relative; }
+    
+    .ehr-panel { background: var(--bg-surface); border-left: 1px solid var(--border-color); padding: 1rem; display: flex; flex-direction: column; gap: 1rem; overflow-y: auto; }
+    .timeline { display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.85rem; }
+    .timeline-item { border-left: 2px solid var(--color-primary); padding-left: 0.75rem; }
+    .timeline-time { font-size: 0.75rem; color: var(--text-muted); font-weight: 800; }
+
+    .tabs { display: flex; border-bottom: 1px solid var(--border-color); gap: 0.5rem; margin-bottom: 1rem; overflow-x: auto; scrollbar-width: none; }
+    .tab-btn { padding: 0.5rem 1rem; font-weight: 600; color: var(--text-muted); border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+    .tab-btn.active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+
+    /* Custom Chat Scrollbar */
+    #chat-history::-webkit-scrollbar { width: 6px; }
+    #chat-history::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
+
+    /* Responsive */
+    @media (max-width: 1024px) { .main-grid { grid-template-columns: 200px 1fr; } .ehr-panel { display: none; } }
+    @media (max-width: 768px) { 
+      .main-grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } 
+      .sidebar { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border-color); padding: 0.5rem; scrollbar-width: none; }
+      .nav-item { white-space: nowrap; padding: 0.5rem 1rem; }
+      .workspace { padding: 1rem; }
+      .vital-monitor { padding: 0.5rem; gap: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="flex items-center gap-2">
+      <span class="font-extrabold text-lg text-primary" style="color: var(--color-primary)">⚕️ PediSim</span>
+      <span class="badge badge-info" id="case-badge">Loading Engine...</span>
+    </div>
+
+    <!-- Bedside Monitor -->
+    <div class="vital-monitor" id="vital-monitor" aria-live="polite">
+      <div class="vital-box"><span class="vital-label">HR</span><span class="vital-value" id="v-hr">--</span></div>
+      <div class="vital-box"><span class="vital-label">BP</span><span class="vital-value" id="v-bp">--/--</span></div>
+      <div class="vital-box"><span class="vital-label">RR</span><span class="vital-value" id="v-rr">--</span></div>
+      <div class="vital-box"><span class="vital-label">SpO2</span><span class="vital-value" id="v-spo2">--%</span></div>
+      <div class="vital-box"><span class="vital-label">TEMP</span><span class="vital-value" id="v-temp">--</span></div>
+      <div class="vital-box"><span class="vital-label">CRT</span><span class="vital-value" id="v-crt">--</span></div>
+    </div>
+
+    <div class="flex gap-2">
+      <button class="btn" onclick="SimApp.toggleTheme()" aria-label="Toggle Theme">🌓</button>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="main-grid">
+    <!-- Navigation Sidebar -->
+    <nav class="sidebar" id="sidebar-nav" aria-label="Simulation Stages"></nav>
+
+    <!-- Workspace -->
+    <main class="workspace" id="workspace" aria-live="polite">
+      <!-- Dynamic Content Renders Here -->
+    </main>
+
+    <!-- EHR Context Panel -->
+    <aside class="ehr-panel">
+      <div class="card" style="margin-bottom:0; padding: 1rem;">
+        <div class="flex justify-between items-center" style="margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          <span class="font-bold">Patient Profile</span>
+          <span class="badge badge-info" id="ehr-age">--</span>
+        </div>
+        <div class="text-sm" style="line-height: 1.8;">
+          <div><strong class="text-muted">Name:</strong> <span id="ehr-name">--</span></div>
+          <div><strong class="text-muted">Weight:</strong> <span id="ehr-weight">--</span></div>
+          <div><strong class="text-muted">CC:</strong> <span id="ehr-cc">--</span></div>
+          <div><strong class="text-muted">Caregiver:</strong> <span id="ehr-caregiver">--</span></div>
+        </div>
+      </div>
+
+      <div class="card flex-col" style="flex: 1; display: flex; margin-bottom:0; padding: 1rem;">
+        <div class="flex justify-between items-center" style="margin-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+          <span class="font-bold">Clinical Telemetry</span>
+          <span class="badge badge-danger" id="sim-clock">00:00</span>
+        </div>
+        <div class="timeline" id="action-timeline" style="flex: 1; overflow-y: auto;">
+          <!-- Telemetry Logs -->
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==========================================================================
+       JAVASCRIPT ARCHITECTURE
+       ========================================================================== -->
+  <script>
+    /**
+     * 1. CLINICAL CASE MANIFEST (Decoupled Data Layer)
+     */
+    const CASE_MANIFEST = {
+      meta: { id: "001", title: "Acute Severe Asthma Exacerbation", targetLevel: "Intern/Resident" },
+      patient: {
+        name: "Omar Youssef", age: "5.5 Years", weight: 20,
+        cc: "Severe dyspnea and persistent cough", caregiver: "Mother (Elena)"
+      },
+      initialVitals: { hr: 158, bp: "112/70", rr: 48, spo2: 88, temp: "37.8", crt: "3s" },
+      stages: [
+        { id: 0, title: "0. Triage & Arrival" },
+        { id: 1, title: "1. PAT Impression" },
+        { id: 2, title: "2. Primary ABCDE" },
+        { id: 3, title: "3. SAMPLE History" },
+        { id: 4, title: "4. Investigations" },
+        { id: 5, title: "5. Management Plan" },
+        { id: 6, title: "6. Reassessment" },
+        { id: 7, title: "7. Consultant Debrief" }
+      ],
+      stageData: {
+        0: {
+          prompt: "You are the pediatric intern on shift in the Emergency Department. The triage nurse rushes toward you:",
+          quote: "يا دكتور عندنا طفل 5 سنين ونص وزنه 20 كيلو جاي مع مامته، الولد بياخد نفسه بصعوبة جداً ومش قادر يتكلم.",
+          options: [
+            { id: "resus", title: "🚨 Transfer to Resuscitation Bay", desc: "Immediately move patient to a monitored bed with resuscitation team ready.", action: "MOVE_RESUS", penalty: 0 },
+            { id: "ward", title: "🛏️ Transfer to Standard Exam Room", desc: "Assign patient to routine exam room and wait for primary assessment.", action: "MOVE_WARD", penalty: 10, error: "Critical Safety Error: Delayed triage of an unstable patient." }
+          ]
+        },
+        1: {
+          prompt: "Perform a 15-second across-the-room observation (Pediatric Assessment Triangle) before touching the patient:",
+          pat: [
+            { title: "Appearance", status: "Abnormal", desc: "Highly anxious, tripod positioning, ignoring comfort objects. Speaks in single words.", quote: "ميه...", type: "danger" },
+            { title: "Work of Breathing", status: "Abnormal", desc: "Severe suprasternal & intercostal retractions. Audible expiratory wheezing.", type: "danger" },
+            { title: "Circulation to Skin", status: "Normal to Pale", desc: "Facial pallor noted, but no central cyanosis.", type: "warning" }
+          ]
+        },
+        4: {
+          prompt: "Select the appropriate diagnostic investigations. Practice diagnostic stewardship by avoiding tests that do not alter acute management.",
+          investigations: [
+            { id: "VBG", title: "Venous Blood Gas (VBG)", result: "pH: 7.34 | pCO2: 40 mmHg | HCO3: 21 mEq/L<br><span class='text-danger font-bold'>Warning: A 'normal' pCO2 (40) in a severely tachypneic child (RR 48) indicates pseudonormalization and impending respiratory muscle fatigue!</span>", penalty: 0 },
+            { id: "CXR", title: "Portable Chest X-Ray (CXR)", result: "Bilateral lung hyperinflation with flattened diaphragms. No focal consolidation.", penalty: 5, note: "Diagnostic Delay: Ordering a CXR before stabilizing hypoxia delays critical treatment in acute asthma." },
+            { id: "CBC", title: "Complete Blood Count (CBC) & CRP", result: "WBCs: 11.2 (Normal) | CRP: 8 mg/L (Normal). No evidence of bacterial infection.", penalty: 5, note: "Diagnostic Waste: Routine CBC does not alter management in uncomplicated viral-triggered asthma." }
+          ]
+        },
+        5: {
+          prompt: "Establish the definitive pharmacotherapy plan (Patient Weight: 20 kg):",
+          drugs: [
+            { id: "Steroids", title: "💊 Systemic Corticosteroids", desc: "IV Dexamethasone 12 mg STAT.", isCorrect: true, effect: { rr: -2, statusMsg: "Systemic steroids administered. Note: Onset of action requires 2-4 hours; early administration is vital." } },
+            { id: "Mg", title: "🧪 IV Magnesium Sulfate", desc: "MgSO4 1.0 g IV infusion over 20 minutes.", isCorrect: true, effect: { rr: -4, statusMsg: "Excellent choice. IV Magnesium is indicated for severe asthma refractory to initial bronchodilators." } },
+            { id: "Abx", title: "💉 Broad-Spectrum Antibiotics", desc: "IV Ceftriaxone 1.0 g STAT.", isCorrect: false, penalty: 15, errorMsg: "Stewardship Error: Antibiotics have no proven role in viral-triggered asthma exacerbations." }
+          ]
+        },
+        7: {
+          debrief: [
+            { title: "The Clinical Trap: pCO2 Pseudonormalization", text: "A severely tachypneic child should be hypocapnic (pCO2 < 32). A 'normal' pCO2 of 40 mmHg indicates the respiratory pump is tiring and failing to clear CO2. This is a red flag for impending respiratory failure." },
+            { title: "Work of Breathing > Auscultation", text: "A 'silent chest' occurs when bronchospasm is so severe that airflow cannot generate wheezing. Reduced air entry with severe retractions is a critical emergency." },
+            { title: "Steroids Early", text: "Due to their delayed onset of action (2-4 hours), systemic corticosteroids must be administered within the first 15 minutes of ED arrival." }
+          ]
+        }
+      }
+    };
+
+    /**
+     * 2. CAREGIVER CONVERSATIONAL ENGINE (NLCIE)
+     * Replaces static SAMPLE buttons with dynamic NLP-based history taking.
+     */
+    class CaregiverAgent {
+        constructor() {
+            this.anxietyLevel = 8; // Max 10
+            this.revealedInfo = new Set();
+        }
+        
+        processInput(input) {
+            const text = input.toLowerCase();
+            let intent = "UNKNOWN";
+            
+            // Empathy Detection
+            if (text.match(/(worry|safe|help|understand|calm|fine|okay|ok|relax)/)) intent = "EMPATHY";
+            else if (text.match(/(when|how long|start|duration|begin|ago)/)) intent = "ONSET";
+            else if (text.match(/(medicine|drug|inhaler|albuterol|ventolin|paracetamol|ibuprofen|treat|give|given|take|took)/)) intent = "MEDS";
+            else if (text.match(/(allergy|allergic|react)/)) intent = "ALLERGIES";
+            else if (text.match(/(past|history|before|previous|hospital|admitted|picu|icu|asthma|eczema|ever)/)) intent = "PAST_HX";
+            else if (text.match(/(fever|hot|temperature|pyrexia)/)) intent = "FEVER";
+            else if (text.match(/(eat|drink|fluid|water|milk|pee|urine|wet|diaper|output)/)) intent = "INTAKE";
+            else if (text.match(/(choke|choking|swallow|toy|foreign body)/)) intent = "CHOKING";
+            else if (text.match(/(what is wrong|what happened|tell me|symptoms|feeling)/)) intent = "VAGUE";
+
+            return this.generateResponse(intent);
+        }
+        
+        generateResponse(intent) {
+            const isAnxious = this.anxietyLevel >= 6;
+            let response = "";
+            
+            switch(intent) {
+                case "EMPATHY":
+                    this.anxietyLevel = Math.max(1, this.anxietyLevel - 3);
+                    response = "شكراً يا دكتور، طمنتني شوية.. أنا بس خايفة عليه أوي عشان مش قادر ياخد نفسه.";
+                    break;
+                case "VAGUE":
+                    response = isAnxious ? "يا دكتور بقولك بيموت قدامي ومش قادر يتنفس! اعملوا له أي حاجة بسرعة!" : "هو عنده كحة ونهجان جامد أوي يا دكتور ومش عارف يتنفس.";
+                    break;
+                case "ONSET":
+                    this.revealedInfo.add("ONSET");
+                    response = "هو كان عنده رشح وسخونية خفيفة من يومين، بس النهجان الجامد ده وصدره بيزيق كده من حوالي 6 ساعات.";
+                    break;
+                case "MEDS":
+                    this.revealedInfo.add("MEDS");
+                    response = "إديته بخاخة الفنتولين بالـ Spacer أربع مرات من ساعتها، بس مفيش أي تحسن خالص المرة دي.";
+                    break;
+                case "ALLERGIES":
+                    this.revealedInfo.add("ALLERGIES");
+                    response = "لا الحمد لله مفيش أي حساسية من أدوية خالص.";
+                    break;
+                case "PAST_HX":
+                    this.revealedInfo.add("PAST_HX");
+                    response = "هو عنده إكزيما، وجاله تزييق في صدره مرتين قبل كده بس خف على البخاخة.. وعمره ما دخل رعاية مركزة الحمد لله.";
+                    break;
+                case "FEVER":
+                    response = "كان دافي شوية إمبارح، بس مش سخونية جامدة، إديته سيتال.";
+                    break;
+                case "INTAKE":
+                    this.revealedInfo.add("INTAKE");
+                    response = "مش راضي ياكل ولا يشرب أي حاجة خالص من الصبح، وآخر مرة عمل حمام كان من 8 ساعات تقريباً.";
+                    break;
+                case "CHOKING":
+                    this.revealedInfo.add("CHOKING");
+                    response = "لا لا مفيش حاجة وقفت في زوره، هو كان بيتفرج على التلفزيون وفجأة الكحة زادت والنهجان ده مسك فيه.";
+                    break;
+                default:
+                    response = isAnxious ? "أنا مش مركزة في كلامك يا دكتور، أرجوك عالجه الأول عشان مش قادر ياخد نفسه!" : "تقصد إيه يا دكتور؟ أنا مش فاهمة سؤالك بالظبط.";
+                    break;
+            }
+            return response;
+        }
+    }
+
+    /**
+     * 3. PATIENT STATE MODEL (Physiology & Deterioration)
+     */
+    class PatientState {
+      constructor(manifest) {
+        this.vitals = { ...manifest.initialVitals };
+        this.interventions = { o2: false, nebs: false, fluids: false };
+        this.wob = "Severe suprasternal & intercostal retractions";
+        this.airEntry = "Markedly reduced bilateral air entry (Silent Chest Risk)";
+        this.consciousness = "Alert, but highly anxious and dyspneic";
+      }
+
+      applyO2() {
+        if (this.interventions.o2) return "Supplemental oxygen is already connected.";
+        this.interventions.o2 = true;
+        this.vitals.spo2 = 95;
+        return "Oxygen applied. SpO2 improved, but severe work of breathing persists.";
+      }
+
+      applyNebs() {
+        if (this.interventions.nebs) return "Nebulization already completed.";
+        this.interventions.nebs = true;
+        this.vitals.hr = 175; // SABA effect
+        return "Continuous SABA + Ipratropium administered. Heart rate increased secondary to β2 agonism.";
+      }
+
+      applyFluids() {
+        this.interventions.fluids = true;
+        return "Safety Warning: Rapid fluid bolus in acute severe asthma (without overt shock) increases the risk of pulmonary edema due to negative intrathoracic pressures.";
+      }
+
+      tickDecay(elapsedSeconds) {
+        let alertMsg = null;
+        // Deteriorate if hypoxic and no O2 after 2 mins
+        if (elapsedSeconds > 120 && !this.interventions.o2 && this.vitals.spo2 > 82) {
+          this.vitals.spo2 -= 1;
+          if (elapsedSeconds === 125 || this.vitals.spo2 === 84) {
+             alertMsg = `⚠️ Nurse Alert: <span class="ar-quote">يا دكتور الأكسجين بينزل لـ ${this.vitals.spo2}%، محتاجين نحط ماسك أكسجين فوراً!</span>`;
+          }
+        }
+        return alertMsg;
+      }
+    }
+
+    /**
+     * 4. SIMULATION ENGINE (Orchestration & Scoring)
+     */
+    class SimulationEngine {
+      constructor(manifest) {
+        this.manifest = manifest;
+        this.patient = new PatientState(manifest);
+        this.caregiverAgent = new CaregiverAgent();
+        this.currentStage = 0;
+        this.timeSeconds = 0;
+        this.clockInterval = null;
+        this.score = { safety: 100, reasoning: 100, stewardship: 100 };
+        this.ui = new UIManager(this);
+      }
+
+      start() {
+        this.ui.initialize(this.manifest);
+        this.startClock();
+        this.navToStage(0);
+        this.ui.logAction("Simulation started. Patient arrived at ED Triage.");
+      }
+
+      startClock() {
+        this.clockInterval = setInterval(() => {
+          this.timeSeconds++;
+          this.ui.updateClock(this.timeSeconds);
+          
+          const alert = this.patient.tickDecay(this.timeSeconds);
+          if (alert) {
+            this.score.safety -= 5;
+            this.ui.showAlert(alert, 'warning', true);
+            this.ui.updateMonitor(this.patient.vitals);
+          }
+        }, 1000);
+      }
+
+      navToStage(stageId) {
+        // Enforce history check before leaving Stage 3
+        if (this.currentStage === 3 && stageId > 3) {
+            if(!this.caregiverAgent.revealedInfo.has("ONSET") || !this.caregiverAgent.revealedInfo.has("MEDS")) {
+                this.score.reasoning -= 10;
+                this.ui.logAction("Diagnostic Penalty: Proceeded to investigations without completing critical SAMPLE history.");
+            }
+        }
+        this.currentStage = stageId;
+        this.ui.renderSidebar(this.manifest.stages, stageId);
+        this.ui.renderWorkspace(stageId, this.manifest.stageData[stageId]);
+      }
+
+      handleAction(actionType, payload) {
+        let msg = "";
+        let isHTML = false;
+        switch(actionType) {
+          case 'MOVE_RESUS': msg = "Patient transferred to Resuscitation Bay."; this.navToStage(1); break;
+          case 'MOVE_WARD': this.score.safety -= payload; msg = "Safety Error: Transferred unstable patient to non-monitored bed."; this.navToStage(1); break;
+          case 'ABCDE_O2': msg = this.patient.applyO2(); break;
+          case 'ABCDE_NEBS': msg = this.patient.applyNebs(); break;
+          case 'ABCDE_FLUIDS': msg = this.patient.applyFluids(); this.score.safety -= 15; break;
+          case 'ORDER_LAB': this.score.stewardship -= payload.penalty; msg = `Ordered: ${payload.title}`; break;
+          case 'ORDER_DRUG': 
+            if(payload.penalty) this.score.reasoning -= payload.penalty;
+            if(payload.effect && payload.effect.rr) this.patient.vitals.rr += payload.effect.rr;
+            msg = `Tx Plan: ${payload.title}. ${payload.msg || ''}`; 
+            break;
+          case 'HFNC':
+            if (payload === 25) { msg = "Correct HFNC settings applied (25 L/min)."; }
+            else { 
+              this.score.safety -= 10; 
+              isHTML = true;
+              msg = `⚠️ Nurse Verification: <span class="ar-quote">يا دكتور، الجرعة دي (${payload} لتر) مش مظبوطة لطفل 20 كيلو، أأكد الأوردر؟</span><br><span class="text-sm">Safety Error: Incorrect pediatric HFNC dosing.</span>`; 
+            }
+            break;
+        }
+        
+        if (msg) this.ui.logAction(isHTML ? "Action triggered nurse verification alert." : msg);
+        this.ui.updateMonitor(this.patient.vitals);
+        if (['ABCDE_O2', 'ABCDE_NEBS', 'ABCDE_FLUIDS', 'HFNC'].includes(actionType)) {
+          this.ui.showAlert(msg, 'info', isHTML);
+        }
+      }
+
+      getFinalScore() {
+        return Math.round((this.score.safety + this.score.reasoning + this.score.stewardship) / 3);
+      }
+    }
+
+    /**
+     * 5. UI MANAGER (DOM Manipulation & Reactivity)
+     */
+    class UIManager {
+      constructor(engine) {
+        this.engine = engine;
+        this.ws = document.getElementById('workspace');
+      }
+
+      initialize(manifest) {
+        document.getElementById('case-badge').textContent = `Case #${manifest.meta.id}`;
+        document.getElementById('ehr-name').textContent = manifest.patient.name;
+        document.getElementById('ehr-age').textContent = manifest.patient.age;
+        document.getElementById('ehr-weight').textContent = `${manifest.patient.weight} kg`;
+        document.getElementById('ehr-cc').textContent = manifest.patient.cc;
+        document.getElementById('ehr-caregiver').textContent = manifest.patient.caregiver;
+        this.updateMonitor(manifest.initialVitals);
+      }
+
+      toggleTheme() {
+        const root = document.documentElement;
+        root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      }
+
+      updateClock(seconds) {
+        const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const secs = String(seconds % 60).padStart(2, '0');
+        document.getElementById('sim-clock').textContent = `${mins}:${secs}`;
+      }
+
+      updateMonitor(vitals) {
+        const el = (id, val, isCrit, isWarn) => {
+          const e = document.getElementById(id);
+          e.textContent = val;
+          e.className = `vital-value ${isCrit ? 'critical' : isWarn ? 'warning' : ''}`;
+        };
+        el('v-hr', vitals.hr, vitals.hr > 160, vitals.hr > 140);
+        el('v-bp', vitals.bp, false, false);
+        el('v-rr', vitals.rr, vitals.rr > 40, vitals.rr > 30);
+        el('v-spo2', `${vitals.spo2}%`, vitals.spo2 < 92, vitals.spo2 < 95);
+        el('v-temp', vitals.temp, false, false);
+        el('v-crt', vitals.crt, vitals.crt > 3, false);
+      }
+
+      logAction(text) {
+        const feed = document.getElementById('action-timeline');
+        const time = document.getElementById('sim-clock').textContent;
+        feed.insertAdjacentHTML('afterbegin', `
+          <div class="timeline-item fade-in">
+            <div class="timeline-time">${time}</div>
+            <div class="timeline-text">${text}</div>
+          </div>
+        `);
+      }
+
+      showAlert(msg, type='warning', isHTML=false) {
+        const alertHtml = `
+          <div class="alert-box fade-in" style="${type==='info' ? 'border-color: var(--color-info); background: rgba(167, 139, 250, 0.15); border-left: 4px solid var(--color-info);' : ''}">
+            <span style="font-size:1.5rem">${type==='info' ? 'ℹ️' : '⚠️'}</span>
+            <div style="flex:1;">${isHTML ? msg : msg}</div>
+          </div>
+        `;
+        this.ws.insertAdjacentHTML('afterbegin', alertHtml);
+      }
+
+      renderSidebar(stages, currentId) {
+        const nav = document.getElementById('sidebar-nav');
+        nav.innerHTML = stages.map(s => `
+          <div class="nav-item ${s.id === currentId ? 'active' : s.id < currentId ? 'completed' : ''}" 
+               onclick="SimApp.engine.navToStage(${s.id})">
+            ${s.title}
+          </div>
+        `).join('');
+      }
+
+      /* Dynamic Stage Rendering */
+      renderWorkspace(stageId, data) {
+        this.ws.innerHTML = '';
+        if (stageId === 0) this.renderTriage(data);
+        else if (stageId === 1) this.renderPAT(data);
+        else if (stageId === 2) this.renderABCDE();
+        else if (stageId === 3) this.renderSAMPLE(data);
+        else if (stageId === 4) this.renderLabs(data);
+        else if (stageId === 5) this.renderManagement(data);
+        else if (stageId === 6) this.renderReassessment();
+        else if (stageId === 7) this.renderDebrief(data);
+      }
+
+      renderTriage(data) {
+        this.ws.innerHTML = `
+          <div class="card fade-in">
+            <div class="card-header"><span>Patient Arrival</span><span class="badge badge-danger">High Acuity</span></div>
+            <p class="text-lg" style="margin-bottom: 0.5rem;">${data.prompt}</p>
+            <span class="ar-quote">${data.quote}</span>
+            <div class="grid-options" style="margin-top: 1.5rem;">
+              ${data.options.map(o => `
+                <div class="option-card" onclick="SimApp.engine.handleAction('${o.action}', ${o.penalty})">
+                  <div class="option-title">${o.title}</div>
+                  <div class="text-sm text-muted">${o.desc}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      renderPAT(data) {
+        this.ws.innerHTML = `
+          <div class="card fade-in">
+            <div class="card-header"><span>Pediatric Assessment Triangle (PAT)</span><span class="badge badge-info">15s Observational Triage</span></div>
+            <p class="text-lg" style="margin-bottom: 1rem;">${data.prompt}</p>
+            <div class="grid-options" style="grid-template-columns: 1fr;">
+              ${data.pat.map(p => `
+                <div class="result-box" style="border-left: 4px solid var(--color-${p.type}); margin-top:0;">
+                  <strong class="text-${p.type}">${p.title}: ${p.status}</strong><br>${p.desc}
+                  ${p.quote ? `<br><span class="ar-quote" style="font-size:1rem; padding: 0.25rem 1rem; margin-top: 0.5rem;">${p.quote}</span>` : ''}
+                </div>
+              `).join('')}
+            </div>
+            <button class="btn btn-primary" style="margin-top: 1.5rem;" onclick="SimApp.engine.navToStage(2)">Proceed to Primary ABCDE &rarr;</button>
+          </div>
+        `;
+      }
+
+      renderABCDE() {
+        this.ws.innerHTML = `
+          <div class="card fade-in">
+            <div class="card-header"><span>Primary Assessment & Stabilization (ABCDE)</span><span class="badge badge-danger">Active Resuscitation</span></div>
+            <div class="tabs" id="abcde-tabs">
+              <button class="tab-btn active" onclick="SimApp.ui.switchABCDE('A')">A: Airway</button>
+              <button class="tab-btn" onclick="SimApp.ui.switchABCDE('B')">B: Breathing</button>
+              <button class="tab-btn" onclick="SimApp.ui.switchABCDE('C')">C: Circulation</button>
+              <button class="tab-btn" onclick="SimApp.ui.switchABCDE('D')">D: Disability</button>
+            </div>
+            <div id="abcde-content" class="result-box">
+              <strong>Airway Assessment:</strong><br>Patent, maintainable independently. No audible stridor or pooling secretions.
+            </div>
+            <button class="btn btn-primary" style="margin-top: 1.5rem;" onclick="SimApp.engine.navToStage(3)">Patient Stabilized &rarr; Proceed to History</button>
+          </div>
+        `;
+      }
+
+      switchABCDE(sys) {
+        document.querySelectorAll('#abcde-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        const c = document.getElementById('abcde-content');
+        const p = this.engine.patient;
+        
+        if (sys === 'A') c.innerHTML = `<strong>Airway Assessment:</strong><br>Patent, maintainable independently. No audible stridor or pooling secretions.`;
+        else if (sys === 'B') c.innerHTML = `
+          <strong>Breathing Assessment:</strong><br>
+          Rate: ${p.vitals.rr} breaths/min.<br>Effort: ${p.wob}.<br>Auscultation: ${p.airEntry}.<br>
+          <div class="flex gap-2" style="margin-top: 1rem;">
+            <button class="btn btn-primary" onclick="SimApp.engine.handleAction('ABCDE_O2')" ${p.interventions.o2?'disabled':''}>Apply High-Flow O2</button>
+            <button class="btn" onclick="SimApp.engine.handleAction('ABCDE_NEBS')" ${p.interventions.nebs?'disabled':''}>Administer SABA + Ipratropium</button>
+          </div>
+        `;
+        else if (sys === 'C') c.innerHTML = `
+          <strong>Circulation Assessment:</strong><br>HR: ${p.vitals.hr} bpm | BP: ${p.vitals.bp} mmHg | CRT: ${p.vitals.crt}<br>
+          <div class="flex gap-2" style="margin-top: 1rem;">
+            <button class="btn" onclick="SimApp.engine.handleAction('ABCDE_FLUIDS')">Administer 200 mL IV Fluid Bolus</button>
+          </div>
+        `;
+        else if (sys === 'D') c.innerHTML = `<strong>Disability (Neuro/Endo):</strong><br>AVPU: ${p.consciousness} | Bedside Glucose: 93 mg/dL (Normal).`;
+      }
+
+      // ==========================================
+      // STAGE 3: NLCIE CONVERSATIONAL AGENT UI
+      // ==========================================
+      renderSAMPLE(data) {
+        this.ws.innerHTML = `
+          <div class="card fade-in" style="display: flex; flex-direction: column; height: 100%;">
+            <div class="card-header">
+                <span>Clinical History Encounter (NLCIE)</span>
+                <span class="badge badge-danger" id="anxiety-badge">Anxiety Level: High</span>
+            </div>
+            <p class="text-sm text-muted" style="margin-bottom: 1rem;">Type your clinical questions naturally in English. The caregiver will respond dynamically in Egyptian Arabic based on the information requested and their emotional state.</p>
+            
+            <div id="chat-history" style="flex: 1; min-height: 250px; max-height: 400px; overflow-y: auto; padding: 1rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-surface); display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;">
+                <div style="align-self: flex-start; max-width: 85%;">
+                  <span class="ar-quote">يا دكتور إلحقني، ابني مش قادر ياخد نفسه بيموت قدامي!</span>
+                </div>
+            </div>
+            
+            <div class="flex gap-2">
+                <input type="text" id="chat-input-field" placeholder="Type your clinical question in English (e.g., 'When did this start?')" style="flex: 1; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-elevated); color: var(--text-main); font-family: inherit; font-size: 0.95rem;" onkeypress="if(event.key === 'Enter') SimApp.ui.sendChatMessage()">
+                <button class="btn btn-primary" onclick="SimApp.ui.sendChatMessage()">Ask</button>
+            </div>
+
+            <button class="btn" style="margin-top: 1.5rem; align-self: flex-start;" onclick="SimApp.engine.navToStage(4)">Proceed to Investigations &rarr;</button>
+          </div>
+        `;
+      }
+
+      sendChatMessage() {
+        const inputEl = document.getElementById('chat-input-field');
+        const text = inputEl.value.trim();
+        if(!text) return;
+        
+        const historyEl = document.getElementById('chat-history');
+        
+        // Render Doctor's Question (English)
+        historyEl.insertAdjacentHTML('beforeend', `
+            <div style="align-self: flex-end; background: var(--color-primary); color: white; padding: 0.6rem 1rem; border-radius: 8px 8px 0 8px; max-width: 80%; font-size: 0.95rem;">
+              ${text}
+            </div>
+        `);
+        inputEl.value = '';
+        historyEl.scrollTop = historyEl.scrollHeight;
+        
+        // Process NLCIE Intent
+        const response = this.engine.caregiverAgent.processInput(text);
+        this.logAction(`Asked Caregiver: "${text}"`);
+        
+        // Update Emotional State Badge
+        const badge = document.getElementById('anxiety-badge');
+        const anxiety = this.engine.caregiverAgent.anxietyLevel;
+        if(anxiety >= 6) { badge.textContent = "Anxiety Level: High"; badge.className = "badge badge-danger"; }
+        else if(anxiety >= 3) { badge.textContent = "Anxiety Level: Moderate"; badge.className = "badge badge-warning"; }
+        else { badge.textContent = "Anxiety Level: Calm"; badge.className = "badge badge-success"; }
+        
+        // Render Caregiver Response (Egyptian Arabic) with realistic delay
+        setTimeout(() => {
+            historyEl.insertAdjacentHTML('beforeend', `
+                <div style="align-self: flex-start; max-width: 85%;">
+                  <span class="ar-quote">${response}</span>
+                </div>
+            `);
+            historyEl.scrollTop = historyEl.scrollHeight;
+        }, 600);
+      }
+
+      renderLabs(data) {
+        this.ws.innerHTML = `
+          <div class="card fade-in">
+            <div class="card-header"><span>Targeted Investigations</span><span class="badge badge-warning">Diagnostic Stewardship</span></div>
+            <p style="margin-bottom: 1rem;">${data.prompt}</p>
+            <div class="flex gap-2" style="flex-wrap: wrap;">
+              ${data.investigations.map(l => `
+                <button class="btn" onclick="
+                  document.getElementById('lab-${l.id}').classList.remove('hidden');
+                  this.disabled = true;
+                  SimApp.engine.handleAction('ORDER_LAB', {title: '${l.title}', penalty: ${l.penalty}});
+                ">${l.title}</button>
+              `).join('')}
+            </div>
+            <div style="margin-top: 1rem;">
+              ${data.investigations.map(l => `
+                <div id="lab-${l.id}" class="result-box hidden">
+                  <strong>${l.title} Result:</strong><br>${l.result}
+                  ${l.note ? `<br><span class="text-muted text-sm" style="display:block; margin-top:0.5rem;">${l.note}</span>` : ''}
+                </div>
+              `).join('')}
+            </div>
+            <button class="btn btn-primary" style="margin-top: 1.5rem;" onclick="SimApp.engine.navToStage(5)">Formulate Management Plan &rarr;</button>
+          </div>
+        `;
+      }
+
+      renderManagement(data) {
+        this.ws.innerHTML = `
+          <div class="card fade-in">
+            <div class="card-header"><span>Definitive Pharmacotherapy</span><span class="badge badge-primary">Guideline Implementation</span></div>
+            <p style="margin-bottom: 1rem;">${data.prompt}</p>
+            <div class="grid-options">
+              ${data.drugs.map(d => `
+                <div class="option-card" onclick="
+                  this.classList.add('selected');
+                  SimApp.engine.handleAction('ORDER_DRUG', {title: '${d.title}', penalty: ${d.penalty || 0}, effect: ${JSON.stringify(d.effect || {})}, msg: '${d.effect?.statusMsg || d.errorMsg || ''}'});
+                ">
+                  <div class="option-title">${d.title}</div>
+                  <div class="text-sm text-muted">${d.desc}</div>
+                </div>
+              `).join('')}
+            </div>
+            <button class="btn btn-primary" style="margin-top: 1.5rem;" onclick="SimApp.engine.navToStage(6)">Proceed to Reassessment &rarr;</button>
+          </div>
+        `;
+      }
+
+      renderReassessment() {
+        this.ws.innerHTML = `
+          <div class="card fade-in">
+            <div class="card-header"><span>Reassessment & Disposition</span><span class="badge badge-info">+30 Minutes</span></div>
+            <p>Work of breathing has improved slightly (RR ${this.engine.patient.vitals.rr}), but the patient continues to require intense respiratory support. Escalation to High-Flow Nasal Cannula (HFNC) is indicated.</p>
+            
+            <div class="result-box" style="margin-bottom: 1rem;">
+              <strong>Pediatric HFNC Dosing Formula (Patient: 20 kg):</strong><br>
+              2 L/kg/min for the first 10 kg + 0.5 L/kg/min for each additional kg.
+            </div>
+
+            <div class="flex gap-2" style="margin-bottom: 1.5rem;">
+              <button class="btn" onclick="SimApp.engine.handleAction('HFNC', 40)">Set Flow: 40 L/min</button>
+              <button class="btn" onclick="SimApp.engine.handleAction('HFNC', 25)">Set Flow: 25 L/min</button>
+              <button class="btn" onclick="SimApp.engine.handleAction('HFNC', 10)">Set Flow: 10 L/min</button>
+            </div>
+
+            <strong class="font-bold">Final Disposition Decision:</strong>
+            <div class="grid-options" style="margin-top: 0.5rem;">
+              <div class="option-card" onclick="SimApp.engine.navToStage(7)"><div class="option-title">🏥 Discharge Home</div></div>
+              <div class="option-card" onclick="SimApp.engine.navToStage(7)"><div class="option-title">🛏️ Pediatric General Ward</div></div>
+              <div class="option-card" style="border-color: var(--color-success);" onclick="SimApp.engine.navToStage(7)">
+                <div class="option-title">🚨 Transfer to PICU/HDU</div>
+                <div class="text-sm text-muted">Indicated due to HFNC & MgSO4 requirement.</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      renderDebrief(data) {
+        clearInterval(this.engine.clockInterval);
+        const score = this.engine.getFinalScore();
+        this.ws.innerHTML = `
+          <div class="card fade-in">
+            <div class="card-header">
+              <span>Attending Consultant Debrief</span>
+              <span class="badge ${score > 80 ? 'badge-success' : 'badge-danger'}">Overall CPI Score: ${score}%</span>
+            </div>
+            
+            <div class="result-box" style="border-color: var(--color-primary); background: rgba(56,189,248,0.05); margin-bottom: 1.5rem;">
+              <strong>👨‍⚕️ Consultant Feedback:</strong><br>
+              "You managed the initial resuscitation well. Acute Severe Asthma exacerbations can decompensate rapidly. Below are the key cognitive frameworks and critical pathways PICU attendings use to evaluate these patients."
+            </div>
+            
+            ${data.debrief.map(d => `
+              <div style="margin-bottom: 1rem;">
+                <h3 class="font-bold text-primary" style="margin-bottom: 0.25rem;">📌 ${d.title}</h3>
+                <p class="text-sm text-muted" style="line-height: 1.6;">${d.text}</p>
+              </div>
+            `).join('')}
+            
+            <div class="result-box" style="margin-top: 1.5rem;">
+              <strong>📖 Evidence-Based Guidelines References:</strong><br>
+              - GINA Guidelines 2024 (Asthma Management).<br>
+              - PALS 2025 (Pediatric Advanced Life Support).
+            </div>
+            
+            <button class="btn btn-primary" style="margin-top: 1.5rem; width: 100%;" onclick="location.reload()">Restart Simulation 🔄</button>
+          </div>
+        `;
+      }
+    }
+
+    /**
+     * 5. INITIALIZATION
+     */
+    window.SimApp = {
+      engine: new SimulationEngine(CASE_MANIFEST),
+      toggleTheme: () => window.SimApp.engine.ui.toggleTheme()
+    };
+    window.onload = () => window.SimApp.engine.start();
+
+  </script>
+</body>
+</html>
